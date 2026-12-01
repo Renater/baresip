@@ -1909,6 +1909,8 @@ int video_set_source(struct video *v, const char *name, const char *dev)
 	str_ncpy(v->vtx.module, name, sizeof(v->vtx.module));
 	str_ncpy(v->vtx.device, dev, sizeof(v->vtx.device));
 
+	video_req_keyframe(v);
+
 	if (active)
 		err = video_start_source(v);
 
