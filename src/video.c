@@ -284,8 +284,10 @@ static void video_destructor(void *arg)
 
 	/* transmit */
 	if (re_atomic_rlx(&vtx->run)) {
+		mtx_lock(vtx->lock_tx);
 		re_atomic_rlx_set(&vtx->run, false);
 		cnd_signal(&vtx->wait);
+		mtx_unlock(vtx->lock_tx);
 		thrd_join(vtx->thrd, NULL);
 	}
 	mtx_lock(vtx->lock_tx);
@@ -537,7 +539,8 @@ static int vtx_thread(void *arg)
 	while (re_atomic_rlx(&vtx->run)) {
 		mtx_lock(vtx->lock_tx);
 		if (!vtx->sendq.head) {
-			cnd_wait(&vtx->wait, vtx->lock_tx);
+			if (re_atomic_rlx(&vtx->run))
+				cnd_wait(&vtx->wait, vtx->lock_tx);
 			qent = NULL;
 			mtx_unlock(vtx->lock_tx);
 			continue;
@@ -1524,8 +1527,10 @@ static void video_stop_source(struct video *v)
 	v->vtx.vsrc = mem_deref(v->vtx.vsrc);
 
 	if (re_atomic_rlx(&v->vtx.run)) {
+		mtx_lock(v->vtx.lock_tx);
 		re_atomic_rlx_set(&v->vtx.run, false);
 		cnd_signal(&v->vtx.wait);
+		mtx_unlock(v->vtx.lock_tx);
 		thrd_join(v->vtx.thrd, NULL);
 	}
 
