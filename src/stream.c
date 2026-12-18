@@ -728,6 +728,25 @@ struct sdp_media *stream_sdpmedia(const struct stream *strm)
 }
 
 
+const struct sdp_format *stream_rformat(const struct stream *strm)
+{
+	struct le *le;
+
+	if (!strm || !sa_port(sdp_media_raddr(strm->sdp)))
+		return NULL;
+
+	LIST_FOREACH(sdp_media_format_lst(strm->sdp, false), le) {
+
+		const struct sdp_format *fmt = le->data;
+
+		if (fmt->sup && fmt->data)
+			return fmt;
+	}
+
+	return NULL;
+}
+
+
 /**
  * Write stream data to the network
  *
@@ -921,7 +940,7 @@ int stream_update(struct stream *s)
 	/* disable rx/tx stream for updates */
 	stream_enable(s, false);
 
-	fmt = sdp_media_rformat(s->sdp, NULL);
+	fmt = stream_rformat(s);
 
 	mtx_lock(s->tx.lock);
 	s->tx.pt_enc = fmt ? fmt->pt : -1;
@@ -1085,8 +1104,8 @@ void stream_enable_rtp_timeout(struct stream *strm, uint32_t timeout_ms)
 	if (sdp_media_disabled(m))
 		return;
 
-	const struct sdp_format *sc = sdp_media_rformat(m, NULL);
-	if (!sc || !sc->data)
+	const struct sdp_format *sc = stream_rformat(strm);
+	if (!sc)
 		return;
 
 	strm->rxm.rtp_timeout = timeout_ms;

@@ -1178,7 +1178,7 @@ int audio_update(struct audio *a)
 
 	if (!sdp_media_disabled(m)) {
 		dir = sdp_media_dir(m);
-		sc = sdp_media_rformat(m, NULL);
+		sc = stream_rformat(audio_strm(a));
 	}
 
 	if (!sc || !sc->data) {
