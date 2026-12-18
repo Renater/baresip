@@ -1187,8 +1187,17 @@ int audio_update(struct audio *a)
 		return 0;
 	}
 
-	if (dir & SDP_RECVONLY)
-		err |= audio_decoder_set(a, sc->data, sc->pt, sc->rparams);
+	if (dir & SDP_RECVONLY) {
+		const struct sdp_format *lc;
+
+		lc = sdp_media_lformat(m, aurecv_payload_type(a->aur));
+		if (lc && lc->sup && lc->data)
+			err |= audio_decoder_set(a, lc->data, lc->pt,
+						 lc->params);
+		else
+			err |= audio_decoder_set(a, sc->data, sc->pt,
+						 sc->rparams);
+	}
 
 	if (dir & SDP_SENDONLY)
 		err |= audio_encoder_set(a, sc->data, sc->pt, sc->params);
